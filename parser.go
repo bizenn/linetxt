@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"regexp"
 	"strings"
 	"time"
 )
@@ -21,6 +22,10 @@ const (
 var (
 	ErrInvalidMessageFormat   = errors.New("invalid message format")
 	ErrInvalidTimestampFormat = errors.New("invalid timestamp format")
+	ErrUnexpectedEOF          = errors.New("unexpected EOF")
+
+	OpenQuote  = regexp.MustCompile(`^"+`)
+	CloseQuote = regexp.MustCompile(`"+$`)
 )
 
 type TalkHistory struct {
@@ -112,22 +117,27 @@ func ParseMessage(scanner *bufio.Scanner, line string, baseDate time.Time) (msg 
 	}
 	msg.Timestamp = time.Date(baseDate.Year(), baseDate.Month(), baseDate.Day(), msg.Timestamp.Hour(), msg.Timestamp.Minute(), 0, 0, time.Local)
 	msg.User = parts[1]
-	msg.Lines = MultiLineText(scanner, parts[2])
+	lines, err := MultiLineText(scanner, parts[2])
+	if err != nil {
+		return
+	}
+	msg.Lines = lines
 	return
 }
 
-func MultiLineText(scanner *bufio.Scanner, firstLine string) []string {
-	if !strings.HasPrefix(firstLine, "\"") {
-		return []string{firstLine}
+func MultiLineText(scanner *bufio.Scanner, firstLine string) ([]string, error) {
+	if m := OpenQuote.FindString(firstLine); len(m)%2 == 0 {
+		return []string{strings.ReplaceAll(firstLine, "\"\"", "\"")}, nil
 	}
-	lines := []string{firstLine[1:]}
+	lines := []string{strings.Replace(firstLine[1:], "\"\"", "\"", -1)}
 	for scanner.Scan() {
 		line := scanner.Text()
-		if strings.HasSuffix(line, "\"") && !strings.HasSuffix(line, "\"\"") {
-			lines = append(lines, line[:len(line)-1])
-			break
+		if m := CloseQuote.FindString(line); len(m)%2 == 1 {
+			line = strings.ReplaceAll(line, "\"\"", "\"")
+			return append(lines, line[:len(line)-1]), nil
 		}
+		line = strings.ReplaceAll(line, "\"\"", "\"")
 		lines = append(lines, line)
 	}
-	return lines
+	return nil, ErrUnexpectedEOF
 }
