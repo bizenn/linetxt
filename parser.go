@@ -129,7 +129,7 @@ func MultiLineText(scanner *bufio.Scanner, firstLine string) ([]string, error) {
 	if m := OpenQuote.FindString(firstLine); len(m)%2 == 0 {
 		return []string{strings.ReplaceAll(firstLine, "\"\"", "\"")}, nil
 	}
-	lines := []string{strings.Replace(firstLine[1:], "\"\"", "\"", -1)}
+	lines := []string{strings.ReplaceAll(firstLine[1:], "\"\"", "\"")}
 	for scanner.Scan() {
 		line := scanner.Text()
 		if m := CloseQuote.FindString(line); len(m)%2 == 1 {
