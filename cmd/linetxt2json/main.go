@@ -27,7 +27,7 @@ func main() {
 		if err != nil {
 			panic(err)
 		}
-		defer out.Close()
+		defer func() { _ = out.Close() }()
 		w = out
 	}
 
@@ -58,7 +58,7 @@ func convertToJSON(file string, enc *json.Encoder) error {
 		if err != nil {
 			return err
 		}
-		defer in.Close()
+		defer func() { _ = in.Close() }()
 		r = in
 	}
 	linetxt, err := linetxt.Parse(r)
