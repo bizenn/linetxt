@@ -5,8 +5,14 @@ import (
 	"flag"
 	"io"
 	"os"
+	"path/filepath"
 
 	"github.com/bizenn/linetxt"
+)
+
+const (
+	STDIN  = "-"
+	STDOUT = "-"
 )
 
 var (
@@ -19,8 +25,20 @@ func main() {
 	flag.StringVar(&FlagOutput, "o", "-", "output file")
 	flag.Parse()
 
+	var files []string
+	for _, f := range flag.Args() {
+		files = append(files, filepath.Clean(f))
+	}
+	if FlagOutput != STDOUT {
+		for _, f := range files {
+			if f == FlagOutput {
+				panic("output file must be different from input files")
+			}
+		}
+	}
+
 	var w io.Writer
-	if FlagOutput == "-" {
+	if FlagOutput == STDOUT {
 		w = os.Stdout
 	} else {
 		out, err := os.OpenFile(FlagOutput, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0600)
@@ -35,10 +53,8 @@ func main() {
 	if !FlagCompact {
 		enc.SetIndent("", "  ")
 	}
-
-	files := flag.Args()
 	if len(files) == 0 {
-		files = []string{"-"}
+		files = []string{STDIN}
 	}
 
 	for _, file := range files {
@@ -51,7 +67,7 @@ func main() {
 func convertToJSON(file string, enc *json.Encoder) error {
 	var err error
 	var r io.Reader
-	if file == "-" {
+	if file == STDIN {
 		r = os.Stdin
 	} else {
 		in, err := os.Open(file)
