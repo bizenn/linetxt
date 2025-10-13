@@ -3,6 +3,7 @@ package main
 import (
 	"encoding/json"
 	"flag"
+	"io"
 	"os"
 
 	"github.com/bizenn/linetxt"
@@ -10,22 +11,62 @@ import (
 
 var (
 	FlagCompact bool
+	FlagOutput  string
 )
 
 func main() {
 	flag.BoolVar(&FlagCompact, "c", false, "compact output")
+	flag.StringVar(&FlagOutput, "o", "-", "output file")
 	flag.Parse()
 
-	linetxt, err := linetxt.Parse(os.Stdin)
-	if err != nil {
-		panic(err)
+	var w io.Writer
+	if FlagOutput == "-" {
+		w = os.Stdout
+	} else {
+		out, err := os.OpenFile(FlagOutput, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0600)
+		if err != nil {
+			panic(err)
+		}
+		defer out.Close()
+		w = out
 	}
 
-	enc := json.NewEncoder(os.Stdout)
+	enc := json.NewEncoder(w)
 	if !FlagCompact {
 		enc.SetIndent("", "  ")
 	}
-	if err := enc.Encode(linetxt); err != nil {
-		panic(err)
+
+	files := flag.Args()
+	if len(files) == 0 {
+		files = []string{"-"}
 	}
+
+	for _, file := range files {
+		if err := convertToJSON(file, enc); err != nil {
+			panic(err)
+		}
+	}
+}
+
+func convertToJSON(file string, enc *json.Encoder) error {
+	var err error
+	var r io.Reader
+	if file == "-" {
+		r = os.Stdin
+	} else {
+		in, err := os.Open(file)
+		if err != nil {
+			return err
+		}
+		defer in.Close()
+		r = in
+	}
+	linetxt, err := linetxt.Parse(r)
+	if err != nil {
+		return err
+	}
+	if err := enc.Encode(linetxt); err != nil {
+		return err
+	}
+	return nil
 }

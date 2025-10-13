@@ -37,6 +37,34 @@ func main() {
 
 ### CLI
 
+Default output is pretty printed.
+
+#### from STDIN to STDOUT
+
 ```bash
 linetxt2json < LINE.txt >LINE.json
+```
+
+#### from files to STDOUT
+
+```bash
+linetxt2json LINE1.txt LINE2.txt >LINES.json
+```
+
+### from files and STDIN to STDOUT
+
+```bash
+linetxt2json LINE1.txt - LINE3.txt < LINE2.txt >LINES.json
+```
+
+#### compact output
+
+```bash
+linetxt2json -c LINE.txt >LINE.json
+```
+
+#### specify output file
+
+```bash
+linetxt2json -o LINE.json LINE.txt
 ```
