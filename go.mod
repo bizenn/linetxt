@@ -1,3 +1,3 @@
 module github.com/bizenn/linetxt
 
-go 1.25.2
+go 1.24
